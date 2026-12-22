@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>API Pulse</title>
+<style>
+:root{color-scheme:light dark;font:15px system-ui,sans-serif}body{max-width:1100px;margin:40px auto;padding:0 20px}h1{margin-bottom:4px}p{opacity:.8}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}th,td{padding:12px;border-bottom:1px solid #8885}th{font-size:12px;text-transform:uppercase;letter-spacing:.06em}section{overflow:auto;margin:24px 0}select{padding:6px} .ok{color:#178647}.bad{color:#d65d3e}#message{min-height:24px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}</style>
+<header><div><h1>API Pulse</h1><p>Local endpoint reliability monitor</p></div><label>Time window <select id="hours"><option value="1">1 hour</option><option value="24" selected>24 hours</option><option value="168">7 days</option></select></label></header>
+<p id="message" role="status"></p><h2>Endpoint health</h2><section><table><thead><tr><th>Endpoint</th><th>Checks</th><th>Availability</th><th>Healthy</th><th>p95 (ms)</th><th>p99 (ms)</th><th>Latest</th></tr></thead><tbody id="summary"></tbody></table></section>
+<h2>Incident timeline</h2><section><table><thead><tr><th>Endpoint</th><th>Opened</th><th>Recovered</th><th>Reason</th></tr></thead><tbody id="incidents"></tbody></table></section>
+<script>
+const $=id=>document.getElementById(id); let requestId=0;
+function fill(id,rows){const body=$(id);body.replaceChildren();for(const row of rows){const tr=document.createElement('tr');for(const value of row){const td=document.createElement('td');td.textContent=value??'--';tr.append(td)}body.append(tr)}if(!rows.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=7;td.textContent='No records in this window.';tr.append(td);body.append(tr)}}
+const date=x=>x==null?'Open':new Date(x*1000).toLocaleString();
+async function refresh(){const id=++requestId;try{const r=await fetch('/api/summary?hours='+$('hours').value);if(!r.ok)throw Error('Request failed');const d=await r.json();if(id!==requestId)return;fill('summary',d.summary.map(x=>[x.name,x.count,x.availability_pct+'%',x.healthy_pct+'%',x.p95_ms,x.p99_ms,x.last_outcome]));fill('incidents',d.incidents.map(x=>[x.name,date(x.opened_at),date(x.closed_at),x.reason]));$('message').textContent='Updated '+new Date().toLocaleTimeString()}catch(e){if(id===requestId)$('message').textContent='Could not refresh. Displayed results may be stale.'}}
+$('hours').addEventListener('change',refresh);refresh();setInterval(refresh,10000);
+</script></html>

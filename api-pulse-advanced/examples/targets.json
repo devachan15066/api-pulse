@@ -1,0 +1,7 @@
+{
+  "targets": [
+    {"name": "demo-health", "url": "http://127.0.0.1:8091/health"},
+    {"name": "demo-slow", "url": "http://127.0.0.1:8091/slow", "latency_ms": 300},
+    {"name": "demo-unavailable", "url": "http://127.0.0.1:8091/unavailable", "failure_threshold": 2}
+  ]
+}
